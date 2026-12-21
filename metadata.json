@@ -1,0 +1,6 @@
+{
+  "name": "WortSchatz 德文單字庫",
+  "description": "離線優先的繁體中文德文單字學習應用，支援多字庫管理、單字卡、字表瀏覽、互動測驗、發音朗讀、加強複習、手動編輯與 AI 友善的 JSON/CSV 匯入匯出。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

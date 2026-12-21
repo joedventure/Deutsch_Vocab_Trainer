@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deutsch Vocab Flashcards</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --warning: #f59e0b;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; padding: 20px; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+    }
+    header {
+      width: 100%; max-width: 620px; display: flex; justify-content: space-between;
+      align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
+    }
+    h1 { font-size: 1.25rem; margin: 0; }
+    .controls-top { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px;
+      background: #fff; color: var(--text); cursor: pointer; font-size: 0.9rem;
+      transition: all 0.15s;
+    }
+    button:hover { background: #f8fafc; }
+    button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.btn-star.marked { background: #fef3c7; border-color: var(--warning); color: #b45309; font-weight: bold; }
+
+    /* 發音按鈕 */
+    .speak-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #eff6ff; border: 1px solid #bfdbfe; color: var(--primary);
+      border-radius: 999px; padding: 6px 12px; font-size: 0.9rem; font-weight: 600;
+      cursor: pointer; gap: 4px; vertical-align: middle;
+    }
+    .speak-btn:hover { background: #dbeafe; }
+    .speak-btn-sm { padding: 2px 8px; font-size: 0.8rem; margin-left: 6px; }
+
+    /* 單字卡主體 */
+    .card-container {
+      width: 100%; max-width: 620px; background: var(--card-bg);
+      border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      padding: 28px; display: flex; flex-direction: column;
+      position: relative;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; }
+    .badge {
+      font-size: 0.75rem; padding: 4px 10px; border-radius: 999px;
+      background: #e0e7ff; color: #3730a3; font-weight: 600;
+    }
+    .front-content { text-align: center; padding: 24px 0 12px 0; }
+    .word-row {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      flex-wrap: wrap;
+    }
+    .word-title { font-size: 2.2rem; font-weight: 700; margin: 0; }
+
+    /* 詳細內容區（直接顯示） */
+    .detail-content {
+      margin-top: 16px; border-top: 1px solid var(--border); padding-top: 18px;
+    }
+    .meaning { font-size: 1.3rem; font-weight: 600; color: var(--primary); margin-bottom: 16px; }
+    
+    table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 0.9rem; }
+    th, td { border: 1px solid var(--border); padding: 8px; text-align: left; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+
+    .examples { background: #f8fafc; padding: 14px; border-radius: 10px; }
+    .examples h4 { margin: 0 0 10px 0; font-size: 0.85rem; color: var(--muted); }
+    .example-item { margin-bottom: 12px; }
+    .example-item:last-child { margin-bottom: 0; }
+    .ex-de { font-weight: 500; line-height: 1.5; }
+    .ex-zh { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+
+    /* 底部導覽列 */
+    .nav-bar {
+      width: 100%; max-width: 620px; display: flex; justify-content: space-between;
+      align-items: center; margin-top: 20px; gap: 12px;
+    }
+    .nav-btn { flex: 1; padding: 12px; font-weight: 600; font-size: 1rem; }
+
+    /* 彈出視窗 */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      align-items: center; justify-content: center; z-index: 999; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 560px; background: #fff; border-radius: 14px;
+      padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    textarea {
+      width: 100%; height: 220px; margin: 12px 0; padding: 10px;
+      border: 1px solid var(--border); border-radius: 8px; font-family: monospace; font-size: 0.85rem;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🇩🇪 德文單字卡</h1>
+    <div class="controls-top">
+      <button type="button" id="modeAllBtn" class="active" onclick="setMode('all')">全部單字 (<span id="countAll">0</span>)</button>
+      <button type="button" id="modeHardBtn" onclick="setMode('hard')">⭐ 加強複習 (<span id="countHard">0</span>)</button>
+      <button type="button" onclick="shuffleDeck()">🔀 重新洗牌</button>
+      <button type="button" onclick="openImportModal()">📥 匯入 / 備份</button>
+    </div>
+  </header>
+
+  <main class="card-container" id="cardArea">
+    <div class="card-header">
+      <span class="badge" id="cardPos">POS</span>
+      <span id="progressText" style="font-size: 0.85rem; color: var(--muted);">0 / 0</span>
+      <button type="button" class="btn-star" id="starBtn" onclick="toggleHard()">☆ 標記難字</button>
+    </div>
+
+    <div class="front-content">
+      <div class="word-row">
+        <div class="word-title" id="wordTitle">載入中...</div>
+        <button type="button" class="speak-btn" id="speakWordBtn" title="朗讀單字 (快捷鍵: S)" onclick="speakCurrentWord()">🔊 發音</button>
+      </div>
+    </div>
+
+    <div class="detail-content" id="detailContent">
+      <div class="meaning" id="wordMeaning"></div>
+      <div id="grammarSection"></div>
+      <div class="examples">
+        <h4>例句 (Beispiele)</h4>
+        <div id="examplesList"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="nav-bar">
+    <button type="button" class="nav-btn" onclick="prevCard()">← 上一個</button>
+    <button type="button" class="nav-btn" onclick="nextCard()">下一個 →</button>
+  </div>
+
+  <!-- 匯入 / 備份視窗 -->
+  <div class="modal-backdrop" id="importModal" onclick="if(event.target === this) closeImportModal()">
+    <div class="modal-box">
+      <h3 style="margin-top:0;">匯入單字 (JSON 格式)</h3>
+      <p style="font-size:0.85rem; color:var(--muted); margin:0;">
+        貼上 JSON 陣列以新增單字，或匯出目前字庫備份。
+      </p>
+      <textarea id="jsonInput" placeholder='[{"word": "der Tisch", "pos": "noun", ...}]'></textarea>
+      <div class="modal-actions">
+        <button type="button" onclick="resetToDefault()" style="margin-right:auto; color:#dc2626;">重置為預設 8 字</button>
+        <button type="button" onclick="exportData()">📤 匯出目前字庫</button>
+        <button type="button" onclick="closeImportModal()">取消</button>
+        <button type="button" class="active" onclick="importData()">確認匯入</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const safeStorage = {
+      get(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+      },
+      set(key, val) {
+        try { localStorage.setItem(key, val); } catch (e) { console.warn('本地快取受限'); }
+      }
+    };
+
+    let deVoice = null;
+    function loadGermanVoice() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      deVoice = voices.find(v => v.lang === 'de-DE') || voices.find(v => v.lang.startsWith('de')) || null;
+    }
+    if ('speechSynthesis' in window) {
+      loadGermanVoice();
+      window.speechSynthesis.onvoiceschanged = loadGermanVoice;
+    }
+
+    function speakGerman(text) {
+      if (!('speechSynthesis' in window)) {
+        alert('您的瀏覽器不支援語音朗讀功能。');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'de-DE';
+      if (deVoice) utterance.voice = deVoice;
+      utterance.rate = 0.92;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function speakCurrentWord() {
+      if (currentDeck.length === 0) return;
+      speakGerman(currentDeck[currentIndex].word);
+    }
+
+    const defaultVocab = [
+      {
+        word: "der Tisch",
+        pos: "noun",
+        meaning: "桌子",
+        declension: {
+          nom_sg: "der Tisch", nom_pl: "die Tische",
+          akk_sg: "den Tisch", akk_pl: "die Tische",
+          dat_sg: "dem Tisch", dat_pl: "den Tischen",
+          gen_sg: "des Tisches", gen_pl: "der Tische"
+        },
+        examples: [
+          { de: "Das Buch liegt auf dem Tisch.", zh: "書放在桌子上。" },
+          { de: "Wir kaufen einen neuen Tisch.", zh: "我們買了一張新桌子。" }
+        ]
+      },
+      {
+        word: "die Wohnung",
+        pos: "noun",
+        meaning: "公寓、住所",
+        declension: {
+          nom_sg: "die Wohnung", nom_pl: "die Wohnungen",
+          akk_sg: "die Wohnung", akk_pl: "die Wohnungen",
+          dat_sg: "der Wohnung", dat_pl: "den Wohnungen",
+          gen_sg: "der Wohnung", gen_pl: "der Wohnungen"
+        },
+        examples: [
+          { de: "Unsere Wohnung liegt im dritten Stock.", zh: "我們的公寓在四樓（德式三樓）。" },
+          { de: "Er sucht seit zwei Monaten eine größere Wohnung.", zh: "他找一間更大的公寓已經兩個月了。" }
+        ]
+      },
+      {
+        word: "das Krankenhaus",
+        pos: "noun",
+        meaning: "醫院",
+        declension: {
+          nom_sg: "das Krankenhaus", nom_pl: "die Krankenhäuser",
+          akk_sg: "das Krankenhaus", akk_pl: "die Krankenhäuser",
+          dat_sg: "dem Krankenhaus", dat_pl: "den Krankenhäusern",
+          gen_sg: "des Krankenhauses", gen_pl: "der Krankenhäuser"
+        },
+        examples: [
+          { de: "Meine Schwester arbeitet als Ärztin im Krankenhaus.", zh: "我姊姊在醫院當醫生。" },
+          { de: "Nach dem Unfall musste er sofort ins Krankenhaus.", zh: "車禍後他必須立刻送醫。" }
+        ]
+      },
+      {
+        word: "der Bahnhof",
+        pos: "noun",
+        meaning: "火車站",
+        declension: {
+          nom_sg: "der Bahnhof", nom_pl: "die Bahnhöfe",
+          akk_sg: "den Bahnhof", akk_pl: "die Bahnhöfe",
+          dat_sg: "dem Bahnhof", dat_pl: "den Bahnhöfen",
+          gen_sg: "des Bahnhofes", gen_pl: "der Bahnhöfe"
+        },
+        examples: [
+          { de: "Der Zug kommt pünktlich am Bahnhof an.", zh: "火車準時抵達火車站。" },
+          { de: "Entschuldigung, wie komme ich zum Bahnhof?", zh: "不好意思，請問去火車站怎麼走？" }
+        ]
+      },
+      {
+        word: "fahren",
+        pos: "verb",
+        meaning: "駕駛、搭乘（交通工具）",
+        conjugation: {
+          infinitiv: "fahren",
+          du_praesens: "du fährst",
+          ich_praeteritum: "ich fuhr",
+          partizip_ii: "gefahren",
+          hilfsverb: "sein (及物時用 haben)"
+        },
+        examples: [
+          { de: "Ich fahre jeden Tag mit dem Bus zur Arbeit.", zh: "我每天搭公車去上班。" },
+          { de: "Wir sind gestern nach München gefahren.", zh: "我們昨天開車去了慕尼黑。" }
+        ]
+      },
+      {
+        word: "empfehlen",
+        pos: "verb",
+        meaning: "推薦、建議",
+        conjugation: {
+          infinitiv: "empfehlen",
+          du_praesens: "du empfiehlst",
+          ich_praeteritum: "ich empfahl",
+          partizip_ii: "empfohlen",
+          hilfsverb: "haben"
+        },
+        examples: [
+          { de: "Welches Gericht können Sie uns empfehlen?", zh: "您可以向我們推薦哪道菜？" },
+          { de: "Der Arzt hat mir mehr Bewegung empfohlen.", zh: "醫生建議我多運動。" }
+        ]
+      },
+      {
+        word: "einschlafen",
+        pos: "verb",
+        meaning: "入睡、睡著（可分動詞）",
+        conjugation: {
+          infinitiv: "einschlafen",
+          du_praesens: "du schläfst ein",
+          ich_praeteritum: "ich schlief ein",
+          partizip_ii: "eingeschlafen",
+          hilfsverb: "sein"
+        },
+        examples: [
+          { de: "Ich bin gestern Abend sehr schnell eingeschlafen.", zh: "我昨晚很快就睡著了。" },
+          { de: "Bei diesem langweiligen Film schläft man sofort ein.", zh: "看這部無聊的電影讓人立刻睡著。" }
+        ]
+      },
+      {
+        word: "entscheiden",
+        pos: "verb",
+        meaning: "決定",
+        conjugation: {
+          infinitiv: "entscheiden",
+          du_praesens: "du entscheidest",
+          ich_praeteritum: "ich entschied",
+          partizip_ii: "entschieden",
+          hilfsverb: "haben"
+        },
+        examples: [
+          { de: "Wir müssen uns heute noch entscheiden.", zh: "我們今天之內必須做出決定。" },
+          { de: "Sie hat sich für das Studium in Berlin entschieden.", zh: "她決定去柏林唸大學。" }
+        ]
+      }
+    ];
+
+    let vocabList = JSON.parse(safeStorage.get('de_vocab_list_v2')) || defaultVocab;
+    let hardWords = new Set(JSON.parse(safeStorage.get('de_hard_words_v2')) || []);
+    let currentDeck = [];
+    let currentIndex = 0;
+    let currentMode = 'all';
+
+    function saveState() {
+      safeStorage.set('de_vocab_list_v2', JSON.stringify(vocabList));
+      safeStorage.set('de_hard_words_v2', JSON.stringify([...hardWords]));
+      updateCounts();
+    }
+
+    function updateCounts() {
+      document.getElementById('countAll').textContent = vocabList.length;
+      const hardCount = vocabList.filter(v => hardWords.has(v.word)).length;
+      document.getElementById('countHard').textContent = hardCount;
+    }
+
+    function buildDeck(shuffle = true) {
+      let filtered = currentMode === 'hard'
+        ? vocabList.filter(v => hardWords.has(v.word))
+        : [...vocabList];
+      
+      if (shuffle) {
+        for (let i = filtered.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [filtered[i], filtered[j]] = [filtered[j], filtered[i]];
+        }
+      }
+      currentDeck = filtered;
+      currentIndex = 0;
+      renderCard();
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('modeAllBtn').classList.toggle('active', mode === 'all');
+      document.getElementById('modeHardBtn').classList.toggle('active', mode === 'hard');
+      buildDeck(true);
+    }
+
+    function shuffleDeck() { buildDeck(true); }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderCard() {
+      updateCounts();
+      const wordTitle = document.getElementById('wordTitle');
+      const detailContent = document.getElementById('detailContent');
+      const starBtn = document.getElementById('starBtn');
+      const speakWordBtn = document.getElementById('speakWordBtn');
+      const progressText = document.getElementById('progressText');
+
+      if (currentDeck.length === 0) {
+        wordTitle.textContent = currentMode === 'hard' ? "目前沒有標記的難字！" : "單字庫是空的";
+        document.getElementById('cardPos').textContent = "-";
+        progressText.textContent = "0 / 0";
+        detailContent.style.display = 'none';
+        starBtn.style.visibility = 'hidden';
+        speakWordBtn.style.display = 'none';
+        return;
+      }
+
+      detailContent.style.display = 'block';
+      starBtn.style.visibility = 'visible';
+      speakWordBtn.style.display = 'inline-flex';
+      const item = currentDeck[currentIndex];
+      progressText.textContent = `${currentIndex + 1} / ${currentDeck.length}`;
+      wordTitle.textContent = item.word;
+
+      const posMap = { noun: '名詞 (Nomen)', verb: '動詞 (Verb)', adj: '形容詞 (Adjektiv)', other: '其他' };
+      document.getElementById('cardPos').textContent = posMap[item.pos] || item.pos;
+
+      const isHard = hardWords.has(item.word);
+      starBtn.textContent = isHard ? "★ 已標記難字" : "☆ 標記難字";
+      starBtn.classList.toggle('marked', isHard);
+
+      document.getElementById('wordMeaning').textContent = item.meaning;
+      const grammarSec = document.getElementById('grammarSection');
+      grammarSec.innerHTML = '';
+
+      if (item.pos === 'noun' && item.declension) {
+        const d = item.declension;
+        grammarSec.innerHTML = `
+          <table>
+            <thead><tr><th>格 (Kasus)</th><th>單數 (Singular)</th><th>複數 (Plural)</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Nominativ (主格)</strong></td><td>${escapeHtml(d.nom_sg || '-')}</td><td>${escapeHtml(d.nom_pl || '-')}</td></tr>
+              <tr><td><strong>Akkusativ (受格)</strong></td><td>${escapeHtml(d.akk_sg || '-')}</td><td>${escapeHtml(d.akk_pl || '-')}</td></tr>
+              <tr><td><strong>Dativ (與格)</strong></td><td>${escapeHtml(d.dat_sg || '-')}</td><td>${escapeHtml(d.dat_pl || '-')}</td></tr>
+              <tr><td><strong>Genitiv (屬格)</strong></td><td>${escapeHtml(d.gen_sg || '-')}</td><td>${escapeHtml(d.gen_pl || '-')}</td></tr>
+            </tbody>
+          </table>`;
+      } else if (item.pos === 'verb' && item.conjugation) {
+        const c = item.conjugation;
+        grammarSec.innerHTML = `
+          <table>
+            <thead><tr><th>變化項目</th><th>形式</th></tr></thead>
+            <tbody>
+              <tr><td><strong>原型 (Infinitiv)</strong></td><td>${escapeHtml(c.infinitiv || '-')}</td></tr>
+              <tr><td><strong>現在時 2. Sg. (du)</strong></td><td>${escapeHtml(c.du_praesens || '-')}</td></tr>
+              <tr><td><strong>過去式 1. Sg. (ich)</strong></td><td>${escapeHtml(c.ich_praeteritum || '-')}</td></tr>
+              <tr><td><strong>完成式 (Partizip II)</strong></td><td>${escapeHtml(c.partizip_ii || '-')}</td></tr>
+              <tr><td><strong>助動詞 (Hilfsverb)</strong></td><td><strong>${escapeHtml(c.hilfsverb || '-')}</strong></td></tr>
+            </tbody>
+          </table>`;
+      }
+
+      const exList = document.getElementById('examplesList');
+      exList.innerHTML = '';
+      (item.examples || []).forEach(ex => {
+        const div = document.createElement('div');
+        div.className = 'example-item';
+
+        const deDiv = document.createElement('div');
+        deDiv.className = 'ex-de';
+        deDiv.textContent = `• ${ex.de} `;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'speak-btn speak-btn-sm';
+        btn.textContent = '🔊';
+        btn.title = '朗讀例句';
+        btn.onclick = () => speakGerman(ex.de);
+        deDiv.appendChild(btn);
+
+        const zhDiv = document.createElement('div');
+        zhDiv.className = 'ex-zh';
+        zhDiv.textContent = ex.zh;
+
+        div.appendChild(deDiv);
+        div.appendChild(zhDiv);
+        exList.appendChild(div);
+      });
+    }
+
+    function nextCard() {
+      if (currentDeck.length === 0) return;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      currentIndex = (currentIndex + 1) % currentDeck.length;
+      renderCard();
+    }
+
+    function prevCard() {
+      if (currentDeck.length === 0) return;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      currentIndex = (currentIndex - 1 + currentDeck.length) % currentDeck.length;
+      renderCard();
+    }
+
+    function toggleHard() {
+      if (currentDeck.length === 0) return;
+      const word = currentDeck[currentIndex].word;
+      if (hardWords.has(word)) {
+        hardWords.delete(word);
+      } else {
+        hardWords.add(word);
+      }
+      saveState();
+      renderCard();
+    }
+
+    function openImportModal() {
+      document.getElementById('jsonInput').value = '';
+      document.getElementById('importModal').classList.add('open');
+    }
+    function closeImportModal() {
+      document.getElementById('importModal').classList.remove('open');
+    }
+
+    function importData() {
+      try {
+        const raw = document.getElementById('jsonInput').value.trim();
+        if (!raw) { alert("請先貼上 JSON 內容！"); return; }
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) throw new Error("格式必須是 JSON 陣列 [...]");
+
+        const map = new Map(vocabList.map(item => [item.word, item]));
+        parsed.forEach(item => {
+          if (item.word && item.meaning) map.set(item.word, item);
+        });
+        vocabList = Array.from(map.values());
+        saveState();
+        buildDeck(true);
+        closeImportModal();
+        alert(`匯入成功！目前總單字數：${vocabList.length}`);
+      } catch (e) {
+        alert("JSON 解析失敗，請確認格式是否正確：\n" + e.message);
+      }
+    }
+
+    function exportData() {
+      document.getElementById('jsonInput').value = JSON.stringify(vocabList, null, 2);
+    }
+
+    function resetToDefault() {
+      if (!confirm('確定要恢復為預設的 8 個單字嗎？')) return;
+      vocabList = [...defaultVocab];
+      hardWords.clear();
+      saveState();
+      buildDeck(true);
+      closeImportModal();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('importModal').classList.contains('open')) return;
+      if (e.key === 'ArrowRight') nextCard();
+      if (e.key === 'ArrowLeft') prevCard();
+      if (e.key.toLowerCase() === 's') speakCurrentWord();
+    });
+
+    buildDeck(true);
+  </script>
+</body>
+</html>
