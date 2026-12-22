@@ -257,6 +257,13 @@ export function WordListView({
                             </span>
                           )}
                         </div>
+                        {word.pos === 'noun' && word.declension?.nom_pl && (
+                          <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                            {word.declension.nom_pl === '—'
+                              ? '複數：無複數'
+                              : `Pl. ${word.declension.nom_pl}`}
+                          </div>
+                        )}
                         <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                           <span>{getPosShortLabel(word.pos)}</span>
                           {word.stress && (

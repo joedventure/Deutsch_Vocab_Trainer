@@ -57,10 +57,8 @@ export function ImportExportModal({
   const [inputMode, setInputMode] = useState<'topic' | 'words'>('topic');
   const [topicOrList, setTopicOrList] = useState('');
   const [promptFormat, setPromptFormat] = useState<'json' | 'csv'>('json');
-  const [wordCount, setWordCount] = useState(10);
+  const [wordCountInput, setWordCountInput] = useState('10');
   const [level, setLevel] = useState('A1–A2');
-  const [includeGrammar, setIncludeGrammar] = useState(true);
-  const [includeExamples, setIncludeExamples] = useState(true);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [copiedJson, setCopiedJson] = useState(false);
 
@@ -96,18 +94,22 @@ export function ImportExportModal({
     return {twinIndexes, twinCount: twinIndexes.size};
   }, [parsed, targetMode, activeDeck.words]);
 
+  const effectiveWordCount = useMemo(() => {
+    const parsedCount = Math.floor(Number(wordCountInput));
+    if (!Number.isFinite(parsedCount) || parsedCount < 1) return 10;
+    return parsedCount;
+  }, [wordCountInput]);
+
   const generatedPrompt = useMemo(
     () =>
       buildAIPrompt({
         topicOrList,
         format: promptFormat,
-        wordCount,
+        wordCount: effectiveWordCount,
         level,
-        includeGrammar,
-        includeExamples,
         inputMode,
       }),
-    [topicOrList, promptFormat, wordCount, level, includeGrammar, includeExamples, inputMode]
+    [topicOrList, promptFormat, effectiveWordCount, level, inputMode]
   );
 
   if (!open) return null;
@@ -492,8 +494,8 @@ export function ImportExportModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="sm:col-span-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                     {inputMode === 'topic' ? '主題' : '零散單字清單（一行一個或逗號分隔）'}
                   </label>
@@ -513,18 +515,18 @@ export function ImportExportModal({
                   <>
                     <div>
                       <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                        單字數量
+                        單字數量（不限上限）
                       </label>
-                      <select
-                        value={wordCount}
-                        onChange={(e) => setWordCount(Number(e.target.value))}
-                        className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      >
-                        <option value={5}>5 個</option>
-                        <option value={10}>10 個</option>
-                        <option value={15}>15 個</option>
-                        <option value={20}>20 個</option>
-                      </select>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        value={wordCountInput}
+                        onChange={(e) => setWordCountInput(e.target.value)}
+                        onBlur={() => setWordCountInput(String(effectiveWordCount))}
+                        placeholder="例如：20、100、3000"
+                        className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-900 tabular-nums focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-sky-500"
+                      />
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -545,26 +547,15 @@ export function ImportExportModal({
                   </>
                 )}
 
-                <div className="flex flex-wrap items-center gap-4 pt-2 sm:col-span-1">
-                  <label className="flex cursor-pointer items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={includeGrammar}
-                      onChange={(e) => setIncludeGrammar(e.target.checked)}
-                      className="h-4 w-4 accent-blue-700"
-                    />
-                    <span>附變格/變位</span>
-                  </label>
-                  <label className="flex cursor-pointer items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
-                    <input
-                      type="checkbox"
-                      checked={includeExamples}
-                      onChange={(e) => setIncludeExamples(e.target.checked)}
-                      className="h-4 w-4 accent-blue-700"
-                    />
-                    <span>附例句</span>
-                  </label>
-                </div>
+                <p className="text-[11px] text-slate-500 sm:col-span-2 dark:text-slate-400">
+                  提示詞已固定要求附上完整名詞四格變格、動詞變位與雙語例句。
+                  {inputMode === 'topic' && effectiveWordCount > 50 && (
+                    <span className="text-amber-700 dark:text-amber-400">
+                      {' '}
+                      數量較多時，提示詞會自動要求 AI 分批輸出（每批 50 字、避免回覆被截斷），再貼回「合併至目前字庫」即可逐步累積到 {effectiveWordCount} 字。
+                    </span>
+                  )}
+                </p>
               </div>
 
               <div className="relative">

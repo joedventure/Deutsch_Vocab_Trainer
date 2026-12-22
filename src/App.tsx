@@ -11,16 +11,14 @@ import {WordEditorModal} from './components/WordEditorModal';
 import {WordListView} from './components/WordListView';
 import {createDefaultDecks} from './data/defaultDecks';
 import {useSpeech} from './hooks/useSpeech';
-import {SpeechSpeed, StudyTab, ThemeMode, VocabDeck, VocabWord} from './types/vocab';
+import {StudyTab, ThemeMode, VocabDeck, VocabWord} from './types/vocab';
 import {generateId, getWordEntryKey, normalizeWordKey} from './utils/german';
 import {
   loadAppData,
   loadInitialTheme,
-  loadSpeechSpeed,
   saveActiveDeckId,
   saveDecks,
   saveRevisitKeys,
-  saveSpeechSpeed,
   saveTheme,
 } from './utils/storage';
 
@@ -31,7 +29,6 @@ export default function App() {
   const [revisitKeys, setRevisitKeys] = useState<Set<string>>(initialData.revisitKeys);
   const [activeTab, setActiveTab] = useState<StudyTab>('flashcards');
   const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
-  const [speechSpeed, setSpeechSpeed] = useState<SpeechSpeed>(() => loadSpeechSpeed());
 
   const [wordEditorOpen, setWordEditorOpen] = useState(false);
   const [editingWord, setEditingWord] = useState<VocabWord | null>(null);
@@ -41,7 +38,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  const {speak, stop, speakingText} = useSpeech(speechSpeed);
+  const {speak, stop, speakingText} = useSpeech();
 
   const activeDeck = useMemo(
     () => decks.find((d) => d.id === activeDeckId) ?? decks[0],
@@ -64,10 +61,6 @@ export default function App() {
   useEffect(() => {
     saveTheme(theme);
   }, [theme]);
-
-  useEffect(() => {
-    saveSpeechSpeed(speechSpeed);
-  }, [speechSpeed]);
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -284,7 +277,8 @@ export default function App() {
         onThemeChange={setTheme}
       />
 
-      <main className="mx-auto max-w-6xl px-4 pb-24 pt-5 sm:px-6 sm:pt-7 md:pb-12">
+      <main className="mx-auto max-w-6xl px-safe pb-main-safe pt-5 md:pb-12 sm:pt-7">
+        <div className="px-4 sm:px-6">
         {activeTab === 'decks' ? (
           <DeckManagerView
             decks={decks}
@@ -328,10 +322,6 @@ export default function App() {
                   onSpeak={speak}
                   onStopSpeak={stop}
                   speakingText={speakingText}
-                  speechSpeed={speechSpeed}
-                  onToggleSpeed={() =>
-                    setSpeechSpeed((s) => (s === 'normal' ? 'slow' : 'normal'))
-                  }
                   onEditWord={openEditWord}
                   onAddWord={openAddWord}
                   isModalOpen={isModalOpen}
@@ -362,6 +352,7 @@ export default function App() {
             </div>
           </div>
         )}
+        </div>
       </main>
 
       <WordEditorModal

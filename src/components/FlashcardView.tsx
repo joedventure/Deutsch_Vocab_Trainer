@@ -11,7 +11,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {SpeechSpeed, VocabDeck, VocabWord} from '../types/vocab';
+import {VocabDeck, VocabWord} from '../types/vocab';
 import {
   findTwinWords,
   getPosLabel,
@@ -28,8 +28,6 @@ interface FlashcardViewProps {
   onSpeak: (text: string) => void;
   onStopSpeak: () => void;
   speakingText: string | null;
-  speechSpeed: SpeechSpeed;
-  onToggleSpeed: () => void;
   onEditWord: (word: VocabWord) => void;
   onAddWord: () => void;
   isModalOpen: boolean;
@@ -51,8 +49,6 @@ export function FlashcardView({
   onSpeak,
   onStopSpeak,
   speakingText,
-  speechSpeed,
-  onToggleSpeed,
   onEditWord,
   onAddWord,
   isModalOpen,
@@ -231,15 +227,6 @@ export function FlashcardView({
 
           <button
             type="button"
-            onClick={onToggleSpeed}
-            title="切換發音語速"
-            className="inline-flex h-9 items-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 tabular-nums dark:border-slate-800 dark:bg-[#131c2e] dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
-          >
-            {speechSpeed === 'slow' ? '語速 0.7x' : '語速 0.9x'}
-          </button>
-
-          <button
-            type="button"
             onClick={handleShuffle}
             disabled={cardDeck.length < 2}
             className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-slate-800 dark:bg-[#131c2e] dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
@@ -359,6 +346,13 @@ export function FlashcardView({
                 >
                   <GermanWordDisplay word={currentWord.word} pos={currentWord.pos} />
                 </h1>
+                {currentWord.pos === 'noun' && currentWord.declension?.nom_pl && showDetails && (
+                  <p className="text-sm font-medium text-slate-600 sm:text-base dark:text-slate-300">
+                    {currentWord.declension.nom_pl === '—'
+                      ? '複數：無複數'
+                      : `Pl. ${currentWord.declension.nom_pl}`}
+                  </p>
+                )}
                 {(currentWord.variantLabel || currentWord.stress) && (
                   <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                     {currentWord.variantLabel && <span>{currentWord.variantLabel}</span>}

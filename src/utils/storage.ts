@@ -1,13 +1,13 @@
 import {createDefaultDecks, createHomographsDeck} from '../data/defaultDecks';
 import {ThemeMode, VocabDeck, VocabWord} from '../types/vocab';
-import {generateId, normalizeWordKey} from './german';
+import {generateId, getWordEntryKey, normalizeWordKey} from './german';
 
 const DECKS_KEY = 'wortSchatz_decks_v1';
 const ACTIVE_DECK_KEY = 'wortSchatz_active_deck_v1';
 const REVISIT_KEY = 'wortSchatz_revisit_v1';
 const THEME_KEY = 'wortSchatz_theme';
-const SPEECH_SPEED_KEY = 'wortSchatz_speech_speed_v1';
 const SEEDED_HOMOGRAPHS_KEY = 'wortSchatz_seeded_homographs_v1';
+const SEEDED_500_KEY = 'wortSchatz_seeded_500_v1';
 
 // Legacy keys from the user's attached HTML template
 const LEGACY_VOCAB_KEY = 'de_vocab_list_v2';
@@ -138,12 +138,40 @@ export function loadAppData(): LoadedAppData {
       }
     }
     safeSet(SEEDED_HOMOGRAPHS_KEY, '1');
-  } else if (!safeGet(SEEDED_HOMOGRAPHS_KEY)) {
-    const homographsDeck = createHomographsDeck();
-    if (!decks.some((d) => d.id === homographsDeck.id)) {
-      decks = [...decks, homographsDeck];
+    safeSet(SEEDED_500_KEY, '1');
+  } else {
+    if (!safeGet(SEEDED_HOMOGRAPHS_KEY)) {
+      const homographsDeck = createHomographsDeck();
+      if (!decks.some((d) => d.id === homographsDeck.id)) {
+        decks = [...decks, homographsDeck];
+      }
+      safeSet(SEEDED_HOMOGRAPHS_KEY, '1');
     }
-    safeSet(SEEDED_HOMOGRAPHS_KEY, '1');
+
+    if (!safeGet(SEEDED_500_KEY)) {
+      const defaultDecks = createDefaultDecks();
+      const targetIds = new Set(['deck-default-core', 'deck-daily-essentials']);
+      const now = new Date().toISOString();
+      decks = decks.map((deck) => {
+        if (!targetIds.has(deck.id)) return deck;
+        const fresh = defaultDecks.find((d) => d.id === deck.id);
+        if (!fresh) return deck;
+        const existingKeys = new Set(deck.words.map((w) => getWordEntryKey(w)));
+        const existingIds = new Set(deck.words.map((w) => w.id));
+        const additions = fresh.words.filter(
+          (w) => !existingKeys.has(getWordEntryKey(w)) && !existingIds.has(w.id)
+        );
+        if (additions.length === 0) return deck;
+        return {
+          ...deck,
+          description: fresh.description,
+          level: fresh.level,
+          updatedAt: now,
+          words: [...deck.words, ...additions],
+        };
+      });
+      safeSet(SEEDED_500_KEY, '1');
+    }
   }
 
   const activeDeckId =
@@ -182,10 +210,4 @@ export function saveTheme(theme: ThemeMode): void {
   }
 }
 
-export function loadSpeechSpeed(): 'normal' | 'slow' {
-  return safeGet(SPEECH_SPEED_KEY) === 'slow' ? 'slow' : 'normal';
-}
 
-export function saveSpeechSpeed(speed: 'normal' | 'slow'): void {
-  safeSet(SPEECH_SPEED_KEY, speed);
-}

@@ -1,4 +1,8 @@
 import {VocabDeck} from '../types/vocab';
+import {CORE_WORDS_PART_1} from './coreWordsPart1';
+import {CORE_WORDS_PART_2} from './coreWordsPart2';
+import {DAILY_WORDS_PART_1} from './dailyWordsPart1';
+import {DAILY_WORDS_PART_2} from './dailyWordsPart2';
 
 const SEED_TIME = '2026-12-21T00:00:00.000Z';
 
@@ -158,22 +162,26 @@ export function createDefaultDecks(): VocabDeck[] {
     {
       id: 'deck-default-core',
       name: '基礎核心字彙（預設）',
-      description: '包含常見名詞四格變化與不規則／可分動詞變化表，可直接練習發音與測驗。',
-      level: 'A1–A2',
+      description: '精選 500 個 A1–B1 基礎核心德文單字，涵蓋人與家庭、身體、居家、飲食、學校、工作與自然時間，附完整四格變格、動詞變位與雙語例句。',
+      level: 'A1–B1',
       createdAt: SEED_TIME,
       updatedAt: SEED_TIME,
-      words: DEFAULT_CORE_WORDS.map((w) => ({
-        ...w,
-        examples: w.examples.map((ex) => ({...ex})),
-        declension: w.declension ? {...w.declension} : undefined,
-        conjugation: w.conjugation ? {...w.conjugation} : undefined,
-      })),
+      words: [
+        ...DEFAULT_CORE_WORDS.map((w) => ({
+          ...w,
+          examples: w.examples.map((ex) => ({...ex})),
+          declension: w.declension ? {...w.declension} : undefined,
+          conjugation: w.conjugation ? {...w.conjugation} : undefined,
+        })),
+        ...CORE_WORDS_PART_1,
+        ...CORE_WORDS_PART_2,
+      ],
     },
     {
       id: 'deck-daily-essentials',
       name: '日常形容詞與旅遊詞彙',
-      description: '示範第二組字庫，方便立即體驗多字庫切換、字表篩選與冠詞測驗。',
-      level: 'A1–B1',
+      description: '精選 500 個日常生活與旅遊實用德文詞彙，涵蓋機場火車、住宿、點餐、購物、觀光與常用形容詞，附完整變格、變位與例句。',
+      level: 'A1–B2',
       createdAt: SEED_TIME,
       updatedAt: SEED_TIME,
       words: [
@@ -354,6 +362,8 @@ export function createDefaultDecks(): VocabDeck[] {
             {de: 'Die See ist heute wegen des Sturms sehr rau.', zh: '因為暴風雨，今天海面風浪很大。'},
           ],
         },
+        ...DAILY_WORDS_PART_1,
+        ...DAILY_WORDS_PART_2,
       ],
     },
     createHomographsDeck(),

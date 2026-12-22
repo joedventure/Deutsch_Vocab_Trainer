@@ -1,7 +1,6 @@
 import {useCallback, useEffect, useState} from 'react';
-import {SpeechSpeed} from '../types/vocab';
 
-export function useSpeech(speed: SpeechSpeed) {
+export function useSpeech() {
   const [speakingText, setSpeakingText] = useState<string | null>(null);
   const [deVoice, setDeVoice] = useState<SpeechSynthesisVoice | null>(null);
   const supported = typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -36,13 +35,13 @@ export function useSpeech(speed: SpeechSpeed) {
       const utterance = new SpeechSynthesisUtterance(text.trim());
       utterance.lang = 'de-DE';
       if (deVoice) utterance.voice = deVoice;
-      utterance.rate = speed === 'slow' ? 0.72 : 0.92;
+      utterance.rate = 0.92;
       utterance.onend = () => setSpeakingText(null);
       utterance.onerror = () => setSpeakingText(null);
       setSpeakingText(text.trim());
       window.speechSynthesis.speak(utterance);
     },
-    [supported, deVoice, speed]
+    [supported, deVoice]
   );
 
   return {speak, stop, speakingText, supported};

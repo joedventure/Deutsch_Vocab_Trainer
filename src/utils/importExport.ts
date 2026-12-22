@@ -23,8 +23,6 @@ export interface AIPromptOptions {
   format: 'json' | 'csv';
   wordCount: number;
   level: string;
-  includeGrammar: boolean;
-  includeExamples: boolean;
   inputMode: 'topic' | 'words';
 }
 
@@ -578,26 +576,22 @@ export function triggerFileDownload(content: string, filename: string, mimeType:
 
 export function buildAIPrompt(options: AIPromptOptions): string {
   const topic = options.topicOrList.trim() || '德國餐廳點餐與日常對話';
+  const batchNote =
+    options.inputMode === 'topic' && options.wordCount > 50
+      ? `\n\n注意：由於總共需要 ${options.wordCount} 個單字且含完整變格／變位與例句，單次回覆容易超過長度上限而被截斷。請先輸出**第 1 批（50 個單字，第 1–50 個）**的合法${options.format === 'json' ? ' JSON 陣列' : ' CSV'}，並確保格式完整可匯入；等我回覆「繼續」時再依序產出下一批且不要重複前面的單字。`
+      : '';
   const taskLine =
     options.inputMode === 'words'
       ? `請幫我將以下德文單字清單整理成符合格式的單字表：\n${topic}`
-      : `請幫我針對主題「${topic}」挑選 ${options.wordCount} 個實用的德文單字（建議難度：${options.level}），整理成單字表。`;
+      : `請幫我針對主題「${topic}」挑選 ${options.wordCount} 個實用的德文單字（建議難度：${options.level}），整理成單字表。${batchNote}`;
 
   if (options.format === 'json') {
-    const grammarRules = options.includeGrammar
-      ? `- 若 pos 為 "noun"，必須包含完整 "declension" 物件（nom_sg, nom_pl, gen_sg, gen_pl, dat_sg, dat_pl, akk_sg, akk_pl），word 必須含定冠詞 der/die/das。
-- 若 pos 為 "verb"，必須包含完整 "conjugation" 物件（infinitiv, du_praesens, ich_praeteritum, partizip_ii, hilfsverb）。`
-      : `- word 若為名詞請附上定冠詞 der/die/das。可省略 declension 與 conjugation。`;
-
-    const exampleRule = options.includeExamples
-      ? `- 每個單字提供 2 句自然實用的 "examples" 陣列，每句包含 "de"（德文）與 "zh"（繁體中文翻譯）。`
-      : `- "examples" 設為空陣列 [] 或提供 1 句簡短例句。`;
-
     return `你是專業的德語教學編輯。${taskLine}
 
 請嚴格遵守以下 JSON 陣列格式，所有中文解釋請使用「繁體中文」，只輸出合法 JSON（不要加額外說明文字）：
-${grammarRules}
-${exampleRule}
+- 若 pos 為 "noun"，必須包含完整 "declension" 物件（nom_sg, nom_pl, gen_sg, gen_pl, dat_sg, dat_pl, akk_sg, akk_pl），word 必須含定冠詞 der/die/das。
+- 若 pos 為 "verb"，必須包含完整 "conjugation" 物件（infinitiv, du_praesens, ich_praeteritum, partizip_ii, hilfsverb）。
+- 每個單字提供 2 句自然實用的 "examples" 陣列，每句包含 "de"（德文）與 "zh"（繁體中文翻譯）。
 - pos 僅限使用："noun"、"verb"、"adj"、"other"。
 - 若遇到**同字異義、不同詞性、不同冠詞變格（如 der See / die See），或可分離／不可分離雙用法動詞（如 umfahren）**，請務必拆分成**多筆獨立物件**，並各自填入：
   - "variantLabel"：簡短區分標籤（例如 "可分離"、"不可分離"、"陽性 · 湖"、"陰性 · 海"）
@@ -665,9 +659,8 @@ ${exampleRule}
   }
 
   // CSV format prompt
-  const headers = options.includeGrammar
-    ? 'word,pos,meaning,variant_label,stress,group_key,note,example_de,example_zh,example2_de,example2_zh,nom_sg,nom_pl,gen_sg,gen_pl,dat_sg,dat_pl,akk_sg,akk_pl,infinitiv,du_praesens,ich_praeteritum,partizip_ii,hilfsverb'
-    : 'word,pos,meaning,variant_label,stress,group_key,note,example_de,example_zh,example2_de,example2_zh';
+  const headers =
+    'word,pos,meaning,variant_label,stress,group_key,note,example_de,example_zh,example2_de,example2_zh,nom_sg,nom_pl,gen_sg,gen_pl,dat_sg,dat_pl,akk_sg,akk_pl,infinitiv,du_praesens,ich_praeteritum,partizip_ii,hilfsverb';
 
   return `你是專業的德語教學編輯。${taskLine}
 
@@ -681,6 +674,6 @@ ${headers}
 - pos：僅限 noun / verb / adj / other
 - meaning：繁體中文解釋
 - 若遇同字異義、不同冠詞變格（如 der See / die See）或可分離／不可分離動詞（如 umfahren），請拆分成多列，並各自填寫 variant_label（如 可分離 / 不可分離）、stress（如 ÚM·fahren / um·FÁHREN）與相同的 group_key（如 umfahren）
-${options.includeExamples ? '- 提供 2 句自然實用的德文例句與繁體中文翻譯' : '- example 欄位可留空'}
-${options.includeGrammar ? '- 名詞填入 nom_sg 到 akk_pl（動詞欄留空）；動詞填入 infinitiv 到 hilfsverb（名詞欄留空）' : ''}`;
+- 提供 2 句自然實用的德文例句與繁體中文翻譯
+- 名詞填入 nom_sg 到 akk_pl（動詞欄留空）；動詞填入 infinitiv 到 hilfsverb（名詞欄留空）`;
 }

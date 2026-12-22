@@ -61,4 +61,4 @@ export type QuizType = 'de_to_zh' | 'zh_to_de' | 'article';
 
 export type ThemeMode = 'light' | 'dark';
 
-export type SpeechSpeed = 'normal' | 'slow';
+

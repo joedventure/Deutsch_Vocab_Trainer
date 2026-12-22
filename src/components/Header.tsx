@@ -20,8 +20,8 @@ const NAV_ITEMS: {id: StudyTab; label: string; icon: typeof BookOpen}[] = [
 export function Header({activeTab, onTabChange, theme, onThemeChange}: HeaderProps) {
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-[#0b1120]/90">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-8 px-4 sm:px-6 md:h-16">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md pt-safe px-safe dark:border-slate-800 dark:bg-[#0b1120]/90">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 md:h-16 md:gap-8">
           <button
             type="button"
             onClick={() => onTabChange('flashcards')}
@@ -62,7 +62,7 @@ export function Header({activeTab, onTabChange, theme, onThemeChange}: HeaderPro
 
       <nav
         aria-label="行動導覽"
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-safe md:hidden dark:border-slate-800 dark:bg-[#0b1120]/95"
+        className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-safe px-safe md:hidden dark:border-slate-800 dark:bg-[#0b1120]/95"
       >
         <div className="grid h-16 grid-cols-4 items-center">
           {NAV_ITEMS.map((item) => {
