@@ -8,8 +8,9 @@ import {
   Star,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
-import {useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {VocabDeck} from '../types/vocab';
 import {isWordInRevisit} from '../utils/german';
 
@@ -48,6 +49,23 @@ export function DeckManagerView({
   const [error, setError] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!formOpen) return;
+    const timer = window.setTimeout(() => nameInputRef.current?.focus(), 40);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setFormOpen(false);
+        setEditingDeckId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [formOpen]);
 
   const openCreateForm = () => {
     setEditingDeckId(null);
@@ -125,73 +143,116 @@ export function DeckManagerView({
         </div>
       </div>
 
-      {/* Create / Edit Deck Inline Form */}
+      {/* Create / Edit Deck Modal */}
       {formOpen && (
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4 rounded-2xl border border-blue-200 bg-white p-5 dark:border-sky-800/70 dark:bg-[#131c2e]"
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          onClick={() => {
+            setFormOpen(false);
+            setEditingDeckId(null);
+          }}
         >
-          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            {editingDeckId ? '編輯字庫資訊' : '建立新字庫'}
-          </h3>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                字庫名稱 *
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  if (error) setError('');
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="deck-form-title"
+            onSubmit={handleSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-xl sm:rounded-2xl dark:border-slate-800 dark:bg-[#131c2e]"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+              <div>
+                <h3
+                  id="deck-form-title"
+                  className="text-base font-bold text-slate-900 dark:text-slate-100"
+                >
+                  {editingDeckId ? '編輯字庫資訊' : '建立新字庫'}
+                </h3>
+                {editingDeckId && (
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    修改名稱、難度標籤與說明（單字內容請點「開始學習」至字表編輯）
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setFormOpen(false);
+                  setEditingDeckId(null);
                 }}
-                placeholder="例如：德國租屋與生活、餐廳點餐常用語"
-                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-sky-500"
-              />
-              {error && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{error}</p>}
+                aria-label="關閉"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                難度標籤（選填）
-              </label>
-              <input
-                type="text"
-                value={level}
-                onChange={(e) => setLevel(e.target.value)}
-                placeholder="例如：A1、旅遊入門"
-                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-sky-500"
-              />
+
+            <div className="space-y-4 px-5 py-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    字庫名稱 *
+                  </label>
+                  <input
+                    ref={nameInputRef}
+                    type="text"
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (error) setError('');
+                    }}
+                    placeholder="例如：德國租屋與生活、餐廳點餐常用語"
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-sky-500"
+                  />
+                  {error && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{error}</p>}
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    難度標籤（選填）
+                  </label>
+                  <input
+                    type="text"
+                    value={level}
+                    onChange={(e) => setLevel(e.target.value)}
+                    placeholder="例如：A1、旅遊入門"
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-sky-500"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  說明（選填）
+                </label>
+                <input
+                  type="text"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="簡短記錄這份字庫的主題或來源"
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-sky-500"
+                />
+              </div>
             </div>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-              說明（選填）
-            </label>
-            <input
-              type="text"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="簡短記錄這份字庫的主題或來源"
-              className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-sky-500"
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setFormOpen(false)}
-              className="h-9 rounded-lg border border-slate-200 bg-white px-4 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
-            >
-              取消
-            </button>
-            <button
-              type="submit"
-              className="h-9 rounded-lg bg-blue-700 px-4 text-xs font-semibold text-white hover:bg-blue-800 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 cursor-pointer"
-            >
-              {editingDeckId ? '儲存變更' : '建立字庫'}
-            </button>
-          </div>
-        </form>
+
+            <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3.5 pb-safe sm:pb-3.5 dark:border-slate-800 dark:bg-slate-900/70">
+              <button
+                type="button"
+                onClick={() => {
+                  setFormOpen(false);
+                  setEditingDeckId(null);
+                }}
+                className="h-10 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+              >
+                取消
+              </button>
+              <button
+                type="submit"
+                className="h-10 rounded-lg bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 cursor-pointer"
+              >
+                {editingDeckId ? '儲存變更' : '建立字庫'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       {/* Decks Grid */}
