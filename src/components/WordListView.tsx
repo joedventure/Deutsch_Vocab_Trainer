@@ -234,6 +234,7 @@ export function WordListView({
                       type="button"
                       onClick={() => onSpeak(word.word)}
                       aria-label={`朗讀 ${word.word}`}
+                      title={`朗讀 ${word.word}`}
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer ${
                         speakingText === word.word.trim()
                           ? 'border-blue-600 bg-blue-700 text-white dark:border-sky-400 dark:bg-sky-500 dark:text-slate-950'
@@ -243,8 +244,7 @@ export function WordListView({
                       <Volume2 className="h-4 w-4" />
                     </button>
 
-                    <button
-                      type="button"
+                    <div
                       onClick={() => setExpandedId(isExpanded ? null : word.id)}
                       className="flex min-w-0 flex-1 flex-col gap-0.5 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-4 cursor-pointer"
                     >
@@ -258,10 +258,28 @@ export function WordListView({
                           )}
                         </div>
                         {word.pos === 'noun' && word.declension?.nom_pl && (
-                          <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                            {word.declension.nom_pl === '—'
-                              ? '複數：無複數'
-                              : `Pl. ${word.declension.nom_pl}`}
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                            {word.declension.nom_pl === '—' ? (
+                              <span>複數：無複數</span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onSpeak(word.declension!.nom_pl);
+                                }}
+                                aria-label={`朗讀複數 ${word.declension.nom_pl}`}
+                                title="點擊朗讀複數"
+                                className={`inline-flex items-center gap-1 rounded px-1 -ml-1 py-0.5 transition-colors cursor-pointer ${
+                                  speakingText === word.declension.nom_pl.trim()
+                                    ? 'bg-blue-700 text-white dark:bg-sky-500 dark:text-slate-950'
+                                    : 'text-slate-600 hover:bg-blue-50 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-sky-400'
+                                }`}
+                              >
+                                <span>Pl. {word.declension.nom_pl}</span>
+                                <Volume2 className="h-3.5 w-3.5 shrink-0" />
+                              </button>
+                            )}
                           </div>
                         )}
                         <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -291,15 +309,16 @@ export function WordListView({
 
                       <div className="min-w-0 sm:max-w-[45%] sm:text-right">
                         {isMeaningHidden ? (
-                          <span
+                          <button
+                            type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               togglePeek(word.id);
                             }}
-                            className="inline-block rounded bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700"
+                            className="inline-block rounded bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 cursor-pointer"
                           >
                             點擊顯示解釋
-                          </span>
+                          </button>
                         ) : (
                           <span
                             onClick={(e) => {
@@ -314,7 +333,7 @@ export function WordListView({
                           </span>
                         )}
                       </div>
-                    </button>
+                    </div>
 
                     <div className="flex shrink-0 items-center gap-1">
                       <button

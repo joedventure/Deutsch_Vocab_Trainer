@@ -364,19 +364,53 @@ export function FlashcardView({
                     )}
                   </div>
                 )}
-                <button
-                  type="button"
-                  onClick={() => onSpeak(currentWord.word)}
-                  title="朗讀單字 (快捷鍵 S)"
-                  className={`mt-1 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors cursor-pointer ${
-                    speakingText === currentWord.word.trim()
-                      ? 'border-blue-600 bg-blue-700 text-white dark:border-sky-400 dark:bg-sky-500 dark:text-slate-950'
-                      : 'border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 dark:border-sky-700/60 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/25'
-                  }`}
-                >
-                  <Volume2 className="h-4 w-4" />
-                  <span>發音</span>
-                </button>
+                {currentWord.pos === 'noun' &&
+                currentWord.declension?.nom_pl &&
+                currentWord.declension.nom_pl !== '—' &&
+                showDetails ? (
+                  <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onSpeak(currentWord.word)}
+                      title="朗讀單數 (快捷鍵 S)"
+                      className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors cursor-pointer ${
+                        speakingText === currentWord.word.trim()
+                          ? 'border-blue-600 bg-blue-700 text-white dark:border-sky-400 dark:bg-sky-500 dark:text-slate-950'
+                          : 'border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 dark:border-sky-700/60 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/25'
+                      }`}
+                    >
+                      <Volume2 className="h-4 w-4" />
+                      <span>單數發音</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSpeak(currentWord.declension!.nom_pl)}
+                      title="朗讀複數"
+                      className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors cursor-pointer ${
+                        speakingText === currentWord.declension.nom_pl.trim()
+                          ? 'border-blue-600 bg-blue-700 text-white dark:border-sky-400 dark:bg-sky-500 dark:text-slate-950'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-500/60 dark:hover:bg-sky-500/10 dark:hover:text-sky-300'
+                      }`}
+                    >
+                      <Volume2 className="h-4 w-4" />
+                      <span>複數發音</span>
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onSpeak(currentWord.word)}
+                    title="朗讀單字 (快捷鍵 S)"
+                    className={`mt-1 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors cursor-pointer ${
+                      speakingText === currentWord.word.trim()
+                        ? 'border-blue-600 bg-blue-700 text-white dark:border-sky-400 dark:bg-sky-500 dark:text-slate-950'
+                        : 'border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 dark:border-sky-700/60 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/25'
+                    }`}
+                  >
+                    <Volume2 className="h-4 w-4" />
+                    <span>發音</span>
+                  </button>
+                )}
               </div>
 
               <button
